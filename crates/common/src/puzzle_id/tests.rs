@@ -25,7 +25,7 @@ fn accepts_valid_year_and_day_bounds() {
     );
     assert_eq!(
         first.to_string(),
-        "2015 day 01",
+        "2015 Day 01",
         "display format should zero-pad the day"
     );
 

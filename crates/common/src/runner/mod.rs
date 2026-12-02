@@ -338,7 +338,7 @@ where
     fn write_parse_timing(&mut self, elapsed: Duration) -> Result<(), RunnerError> {
         self.write_header_once()?;
         if self.options.show_timing() {
-            writeln!(self.writer, "Parse:  {}", format_duration(elapsed)).map_err(output_error)?;
+            self.write_row("Parse", &"", elapsed)?;
         }
         Ok(())
     }
@@ -357,21 +357,40 @@ where
             Part::One => "Part 1",
             Part::Two => "Part 2",
         };
+        self.write_row(label, answer, elapsed)
+    }
 
+    fn write_row<P>(
+        &mut self,
+        label: &str,
+        answer: &P,
+        elapsed: Duration,
+    ) -> Result<(), RunnerError>
+    where
+        P: fmt::Display,
+    {
         if self.options.show_timing() {
+            let answer = answer.to_string();
             writeln!(
                 self.writer,
-                "{label}: {answer} ({})",
+                "{label:<LABEL_WIDTH$}  {answer:<ANSWER_WIDTH$}  {:>TIME_WIDTH$}",
                 format_duration(elapsed)
             )
-            .map_err(output_error)?;
         } else {
-            writeln!(self.writer, "{label}: {answer}").map_err(output_error)?;
+            writeln!(self.writer, "{label:<LABEL_WIDTH$}  {answer}")
         }
-
-        Ok(())
+        .map_err(output_error)
     }
 }
+
+/// Column width of the row label, such as `Part 1`.
+const LABEL_WIDTH: usize = 6;
+
+/// Column width of the answer, sized to fit any `u64`.
+const ANSWER_WIDTH: usize = 20;
+
+/// Column width of the right-aligned elapsed time, the last column.
+const TIME_WIDTH: usize = 10;
 
 /// Formats an elapsed duration in a concise human-readable form.
 #[must_use]

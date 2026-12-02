@@ -75,7 +75,7 @@ impl PuzzleId {
 
 impl fmt::Display for PuzzleId {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(formatter, "{} day {:02}", self.year, self.day)
+        write!(formatter, "{} Day {:02}", self.year, self.day)
     }
 }
 

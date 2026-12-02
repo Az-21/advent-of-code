@@ -92,8 +92,48 @@ fn runs_selected_parts_and_formats_output() {
 
     let output = String::from_utf8(buffer).expect("runner output should be valid UTF-8");
     assert_eq!(
-        output, "=== Advent of Code 2026 day 01 ===\nPart 1: 3\nPart 2: 6\n",
+        output, "=== Advent of Code 2026 Day 01 ===\nPart 1  3\nPart 2  6\n",
         "runner should format header and both answers when timing is disabled"
+    );
+}
+
+#[test]
+fn aligns_timed_output_columns() {
+    let puzzle = PuzzleId::try_new(2026, 1).expect("2026 day 1 should be valid");
+    let options = RunOptions::new();
+
+    let mut buffer = Vec::new();
+    let mut runner = Runner::new(puzzle, options, &mut buffer);
+    runner
+        .parse(|| ())
+        .expect("infallible parse should succeed");
+    runner
+        .part(Part::One, || 43_117_448_u64)
+        .expect("part 1 should succeed");
+    runner
+        .part(Part::Two, || 0_u64)
+        .expect("part 2 should succeed");
+
+    let output = String::from_utf8(buffer).expect("runner output should be valid UTF-8");
+    let lines: Vec<&str> = output.lines().collect();
+    assert_eq!(lines.len(), 4, "header, parse, and two parts expected");
+    assert_eq!(lines[0], "=== Advent of Code 2026 Day 01 ===");
+
+    let row_width = 6 + 2 + 20 + 2 + 10;
+    for line in &lines[1..] {
+        assert_eq!(
+            line.chars().count(),
+            row_width,
+            "every row should end with the same-width time column: {lines:?}"
+        );
+    }
+    assert!(
+        lines[1].starts_with("Parse   "),
+        "parse row should use an unpunctuated label: {lines:?}"
+    );
+    assert!(
+        lines[2].starts_with("Part 1  43117448 ") && lines[3].starts_with("Part 2  0 "),
+        "answers should start in the same column before the time: {lines:?}"
     );
 }
 
