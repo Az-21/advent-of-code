@@ -15,6 +15,6 @@ fn main() -> Result<()> {
     let raw = runner.read_input()?;
     let input = runner.try_parse(|| solver::parse(&raw))?;
     runner.try_part(Part::One, || solver::part_one(&input))?;
-    runner.part(Part::Two, || solver::part_two(&input))?;
+    runner.try_part(Part::Two, || solver::part_two(&input))?;
     Ok(())
 }

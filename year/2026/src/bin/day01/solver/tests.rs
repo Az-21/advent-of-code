@@ -1,3 +1,4 @@
+use anyhow::Result;
 use common::PuzzleId;
 use common::input;
 
@@ -27,28 +28,28 @@ const EXAMPLE: &str = "
 76";
 
 #[test]
-fn solves_example_part_one() {
-    let input = solver::parse(EXAMPLE).expect("example input should parse");
-    let answer = solver::part_one(&input).expect("example part 1 should solve");
-    assert_eq!(answer, 186_276, "example part 1 product should match");
+fn solves_example_part_one() -> Result<()> {
+    let input = solver::parse(EXAMPLE)?;
+    let answer = solver::part_one(&input)?;
+    anyhow::ensure!(answer == 186_276, "example part 1 product was {answer}");
+    Ok(())
 }
 
 #[test]
-fn solves_example_part_two() {
-    let input = solver::parse(EXAMPLE).expect("example input should parse");
-    let answer = solver::part_two(&input);
-    assert_eq!(
-        answer, 0,
-        "replace this assertion with the real part 2 example expectation"
-    );
+fn solves_example_part_two() -> Result<()> {
+    let input = solver::parse(EXAMPLE)?;
+    let answer = solver::part_two(&input)?;
+    anyhow::ensure!(answer == 193_050, "example part 2 product was {answer}");
+    Ok(())
 }
 
 #[test]
 #[ignore = "requires local puzzle input"]
-fn runs_against_local_input() {
-    let puzzle = PuzzleId::try_new(2026, 1).expect("puzzle id should be valid");
-    let raw = input::read_input(puzzle).expect("local puzzle input should be readable");
-    let input = solver::parse(&raw).expect("local puzzle input should parse");
-    let _part_one = solver::part_one(&input).expect("local part 1 should solve");
-    let _part_two = solver::part_two(&input);
+fn runs_against_local_input() -> Result<()> {
+    let puzzle = PuzzleId::try_new(2026, 1)?;
+    let raw = input::read_input(puzzle)?;
+    let input = solver::parse(&raw)?;
+    solver::part_one(&input)?;
+    solver::part_two(&input)?;
+    Ok(())
 }

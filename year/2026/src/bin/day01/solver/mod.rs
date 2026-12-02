@@ -20,31 +20,30 @@ pub(crate) fn parse(raw: &str) -> Result<Input> {
     Ok(Input { ids })
 }
 
-/// - Get frequency
-/// - Select top N = 3
-/// - Multiply the ids
-pub(crate) fn part_one(input: &Input) -> Result<u64> {
-    const TOP_ITEM_COUNT: usize = 3;
-
-    let most_frequent = frequency::count(&input.ids).into_top_n(TOP_ITEM_COUNT);
+fn multiply_ids(selected: &[(&u64, usize)]) -> Result<u64> {
     anyhow::ensure!(
-        most_frequent.len() == TOP_ITEM_COUNT,
-        "expected at least {TOP_ITEM_COUNT} distinct item IDs, found {}",
-        most_frequent.len()
+        selected.len() == N_SELECTED_ITEM_COUNT,
+        "expected at least {N_SELECTED_ITEM_COUNT} distinct item IDs, found {}",
+        selected.len()
     );
 
-    most_frequent
-        .into_iter()
-        .try_fold(1_u64, |product, (id, _count)| {
-            product
-                .checked_mul(*id)
-                .context("product of top three item IDs overflowed u64")
-        })
+    selected.iter().try_fold(1_u64, |product, (id, _count)| {
+        product
+            .checked_mul(**id)
+            .context("product of selected item IDs overflowed u64")
+    })
 }
 
-#[must_use]
-pub(crate) fn part_two(_input: &Input) -> u64 {
-    0
+const N_SELECTED_ITEM_COUNT: usize = 3;
+
+pub(crate) fn part_one(input: &Input) -> Result<u64> {
+    let n_most_frequent = frequency::count(&input.ids).into_top_n(N_SELECTED_ITEM_COUNT);
+    multiply_ids(&n_most_frequent)
+}
+
+pub(crate) fn part_two(input: &Input) -> Result<u64> {
+    let n_least_frequent = frequency::count(&input.ids).into_bottom_n(N_SELECTED_ITEM_COUNT);
+    multiply_ids(&n_least_frequent)
 }
 
 #[cfg(test)]
