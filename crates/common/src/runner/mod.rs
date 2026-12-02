@@ -5,6 +5,7 @@ use std::fmt;
 use std::io;
 use std::path::Path;
 use std::path::PathBuf;
+use std::str::FromStr;
 use std::time::Duration;
 use std::time::Instant;
 
@@ -57,6 +58,21 @@ impl PartSelection {
         match (self, part) {
             (Self::Both, _) | (Self::One, Part::One) | (Self::Two, Part::Two) => true,
             (Self::One, Part::Two) | (Self::Two, Part::One) => false,
+        }
+    }
+}
+
+impl FromStr for PartSelection {
+    type Err = RunnerError;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        match value {
+            "1" => Ok(Self::One),
+            "2" => Ok(Self::Two),
+            "both" => Ok(Self::Both),
+            other => Err(RunnerError::InvalidArgs {
+                message: format!("invalid `--part` value `{other}`: expected `1`, `2`, or `both`"),
+            }),
         }
     }
 }
@@ -117,7 +133,7 @@ impl RunOptions {
                             "expected a value after `--part` (`1`, `2`, or `both`)",
                         ),
                     })?;
-                    options.part = parse_part_selection(&value)?;
+                    options.part = value.parse()?;
                 }
                 "--input" => {
                     let value = iter.next().ok_or_else(|| RunnerError::InvalidArgs {
@@ -223,7 +239,7 @@ where
         }
     }
 
-    /// Reads the puzzle input from the `--input` override path or the default workspace location.
+    /// Reads the puzzle input from the `--input` override path or the default workspace location, removing empty and whitespace-only lines.
     ///
     /// # Errors
     ///
@@ -354,17 +370,6 @@ where
         }
 
         Ok(())
-    }
-}
-
-fn parse_part_selection(value: &str) -> Result<PartSelection, RunnerError> {
-    match value {
-        "1" => Ok(PartSelection::One),
-        "2" => Ok(PartSelection::Two),
-        "both" => Ok(PartSelection::Both),
-        other => Err(RunnerError::InvalidArgs {
-            message: format!("invalid `--part` value `{other}`: expected `1`, `2`, or `both`"),
-        }),
     }
 }
 

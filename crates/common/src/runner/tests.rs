@@ -1,4 +1,9 @@
+use std::env;
+use std::fs;
 use std::path::Path;
+use std::process;
+use std::time::SystemTime;
+use std::time::UNIX_EPOCH;
 
 use crate::error::RunnerError;
 use crate::puzzle_id::PuzzleId;
@@ -26,6 +31,14 @@ fn parses_valid_cli_options() {
         options.part(),
         PartSelection::Two,
         "--part 2 should select PartSelection::Two"
+    );
+    let parsed_both: PartSelection = "both"
+        .parse()
+        .expect("both should parse via FromStr into PartSelection::Both");
+    assert_eq!(
+        parsed_both,
+        PartSelection::Both,
+        "FromStr should parse \"both\" into PartSelection::Both"
     );
     assert_eq!(
         options.input_path(),
@@ -123,4 +136,30 @@ fn skips_unselected_parts_and_reports_fallible_errors() {
             Err("should not run")
         })
         .expect("unselected part 2 must be skipped without executing");
+}
+
+#[test]
+fn reads_input_removing_empty_lines() {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("system clock should be after unix epoch")
+        .as_nanos();
+    let dir = env::temp_dir().join(format!("aoc-runner-blank-lines-{}-{nanos}", process::id()));
+    fs::create_dir_all(&dir).expect("temporary test directory should be creatable");
+    let path = dir.join("day01.txt");
+    fs::write(&path, "\n10\n\n20\n").expect("sample input file should be writable");
+
+    let puzzle = PuzzleId::try_new(2026, 1).expect("2026 day 1 should be valid");
+    let mut options = RunOptions::new();
+    options.set_input_path(Some(path));
+
+    let mut buffer = Vec::new();
+    let runner = Runner::new(puzzle, options, &mut buffer);
+    let contents = runner.read_input().expect("runner read should succeed");
+    let _cleanup = fs::remove_dir_all(&dir);
+
+    assert_eq!(
+        contents, "10\n20",
+        "Runner::read_input should remove empty lines"
+    );
 }

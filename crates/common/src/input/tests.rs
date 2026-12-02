@@ -45,7 +45,7 @@ fn finds_workspace_root_from_nested_directory() {
 fn reads_existing_input_file_and_reports_missing_file() {
     let root = unique_temp_dir("read-input");
     let existing = root.join("day01.txt");
-    fs::write(&existing, "10\n20\n").expect("sample input file should be writable");
+    fs::write(&existing, "\n10\n   \n\t\n  20\n\n").expect("sample input file should be writable");
 
     let contents = input::read_input_from(&existing).expect("existing file should be readable");
     let missing = root.join("missing.txt");
@@ -53,8 +53,8 @@ fn reads_existing_input_file_and_reports_missing_file() {
     let _cleanup = fs::remove_dir_all(&root);
 
     assert_eq!(
-        contents, "10\n20\n",
-        "read_input_from should return the exact file contents"
+        contents, "10\n  20",
+        "read_input_from should remove empty and whitespace-only lines while preserving indentation on non-blank lines"
     );
     assert!(
         matches!(err, InputError::NotFound { ref path } if path == &missing),

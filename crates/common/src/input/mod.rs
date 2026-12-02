@@ -36,7 +36,7 @@ pub fn default_input_path(puzzle: PuzzleId) -> Result<PathBuf, InputError> {
     Ok(root.join(puzzle.input_relative_path()))
 }
 
-/// Reads the personal puzzle input for `puzzle` from its default workspace location.
+/// Reads the personal puzzle input for `puzzle` from its default workspace location, removing empty and whitespace-only lines.
 ///
 /// # Errors
 ///
@@ -46,13 +46,13 @@ pub fn read_input(puzzle: PuzzleId) -> Result<String, InputError> {
     read_input_from(&path)
 }
 
-/// Reads puzzle input text from an explicit file `path`.
+/// Reads puzzle input text from an explicit file `path`, removing empty and whitespace-only lines.
 ///
 /// # Errors
 ///
 /// Returns [`InputError::NotFound`] if `path` does not exist, or [`InputError::Read`] for other I/O failures.
 pub fn read_input_from(path: &Path) -> Result<String, InputError> {
-    fs::read_to_string(path).map_err(|source| {
+    let raw = fs::read_to_string(path).map_err(|source| {
         if source.kind() == io::ErrorKind::NotFound {
             InputError::NotFound {
                 path: path.to_path_buf(),
@@ -63,7 +63,9 @@ pub fn read_input_from(path: &Path) -> Result<String, InputError> {
                 source,
             }
         }
-    })
+    })?;
+    let lines: Vec<&str> = raw.lines().filter(|line| !line.trim().is_empty()).collect();
+    Ok(lines.join("\n"))
 }
 
 #[cfg(test)]
