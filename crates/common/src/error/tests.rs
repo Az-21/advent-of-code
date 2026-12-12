@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use crate::error::InputError;
+use crate::error::MatrixError;
 use crate::error::PuzzleIdError;
 use crate::error::RunnerError;
 use crate::runner::Part;
@@ -51,5 +52,31 @@ fn runner_solve_error_includes_part_and_cause() {
         err.to_string(),
         "failed to solve part 2: overflowed counter",
         "runner solve error should include the failing part and solver message"
+    );
+}
+
+#[test]
+fn matrix_errors_format_context_clearly() {
+    let ragged = MatrixError::RaggedRows {
+        expected_columns: 4,
+        row: 2,
+        actual_columns: 3,
+    };
+    assert_eq!(
+        ragged.to_string(),
+        "ragged matrix row 2: expected 4 columns, found 3",
+        "ragged row error should report row index and column counts"
+    );
+
+    let out_of_bounds = MatrixError::OutOfBounds {
+        row: 5,
+        column: 1,
+        rows: 5,
+        columns: 4,
+    };
+    assert_eq!(
+        out_of_bounds.to_string(),
+        "coordinate (5, 1) is out of bounds for 5x4 matrix",
+        "out-of-bounds error should report coordinate and matrix shape"
     );
 }
