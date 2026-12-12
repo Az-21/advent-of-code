@@ -15,21 +15,40 @@ pub(crate) fn parse(raw: &str) -> Result<Input> {
 }
 
 #[must_use]
-fn is_square_at(matrix: &Matrix<char>, origin: Coordinate, offset: usize) -> bool {
-    let Some(target_row) = origin.row.checked_add(offset) else {
+fn is_square_at(
+    matrix: &Matrix<char>,
+    origin: Coordinate,
+    row_offset: usize,
+    column_offset: usize,
+) -> bool {
+    let (Ok(row_offset), Ok(column_offset)) =
+        (isize::try_from(row_offset), isize::try_from(column_offset))
+    else {
         return false;
     };
-    let Some(target_column) = origin.column.checked_add(offset) else {
+    let (Some(neg_row_offset), Some(sum_offset), Some(diff_offset)) = (
+        row_offset.checked_neg(),
+        row_offset.checked_add(column_offset),
+        column_offset.checked_sub(row_offset),
+    ) else {
         return false;
     };
-    let corners = [
-        Coordinate::new(target_row, origin.column),
-        Coordinate::new(origin.row, target_column),
-        Coordinate::new(target_row, target_column),
-    ];
-    corners
-        .into_iter()
-        .all(|corner| matrix.get(corner) == Some(&TREE))
+
+    [
+        (row_offset, column_offset),
+        (column_offset, neg_row_offset),
+        (sum_offset, diff_offset),
+    ]
+    .into_iter()
+    .all(|(row_delta, column_delta)| {
+        let (Some(row), Some(column)) = (
+            origin.row.checked_add_signed(row_delta),
+            origin.column.checked_add_signed(column_delta),
+        ) else {
+            return false;
+        };
+        matrix.get(Coordinate::new(row, column)) == Some(&TREE)
+    })
 }
 
 #[must_use]
@@ -48,15 +67,36 @@ pub(crate) fn part_one(input: &Input) -> usize {
                 .saturating_sub(coordinate.row)
                 .min(last_column.saturating_sub(coordinate.column));
             (1..=max_offset)
-                .filter(|&offset| is_square_at(&input.matrix, coordinate, offset))
+                .filter(|&offset| is_square_at(&input.matrix, coordinate, 0, offset))
                 .count()
         })
         .sum()
 }
 
 #[must_use]
-pub(crate) fn part_two(_input: &Input) -> usize {
-    0
+pub(crate) fn part_two(input: &Input) -> usize {
+    let trees: Vec<Coordinate> = input.matrix.find_all(&TREE).collect();
+
+    trees
+        .iter()
+        .enumerate()
+        .map(|(index, &origin)| {
+            trees
+                .get(index.saturating_add(1)..)
+                .unwrap_or(&[])
+                .iter()
+                .filter(|&&neighbor| {
+                    neighbor.column > origin.column
+                        && is_square_at(
+                            &input.matrix,
+                            origin,
+                            neighbor.row.saturating_sub(origin.row),
+                            neighbor.column.saturating_sub(origin.column),
+                        )
+                })
+                .count()
+        })
+        .sum()
 }
 
 #[cfg(test)]

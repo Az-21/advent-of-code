@@ -112,14 +112,108 @@ fn solves_example_part_one() -> Result<()> {
     Ok(())
 }
 
+const PART_TWO_CASES: [(&str, usize); 8] = [
+    (
+        "
+#...#
+.....
+.....
+.....
+#...#
+",
+        1,
+    ),
+    (
+        "
+.#...
+....#
+.....
+#....
+...#.
+",
+        1,
+    ),
+    (
+        "
+..#..
+.....
+#...#
+.....
+..#..
+",
+        1,
+    ),
+    (
+        "
+....#..
+.......
+#......
+.......
+......#
+.......
+..#....
+",
+        1,
+    ),
+    (
+        "
+#..#..#
+.......
+.......
+#..#..#
+.......
+.......
+#..#..#
+",
+        6,
+    ),
+    (
+        "
+..#....
+....#..
+.#....#
+...#...
+#....#.
+..#....
+....#..
+",
+        6,
+    ),
+    (
+        "
+#.###
+.##.#
+##.##
+.#.#.
+.##.#
+",
+        5,
+    ),
+    (
+        "
+#######
+#######
+#######
+#######
+#######
+#######
+#######
+",
+        196,
+    ),
+];
+
 #[test]
-fn solves_placeholder_part_two() -> Result<()> {
-    let input = solver::parse("#...#\n.....\n.....\n.....\n#...#")?;
-    let answer = solver::part_two(&input);
-    anyhow::ensure!(
-        answer == 0,
-        "expected placeholder part 2 answer 0, got {answer}"
-    );
+fn solves_example_part_two() -> Result<()> {
+    for (raw, expected) in PART_TWO_CASES {
+        let input = solver::parse(raw)?;
+        let count = solver::part_two(&input);
+        anyhow::ensure!(
+            count == expected,
+            "expected {expected} for:\n{raw}\ngot {count}"
+        );
+    }
+
     Ok(())
 }
 
