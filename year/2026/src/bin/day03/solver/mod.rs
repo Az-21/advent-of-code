@@ -14,85 +14,60 @@ pub(crate) fn parse(raw: &str) -> Result<Input> {
     Ok(Input { matrix })
 }
 
+/// Whether the other three corners of the square with an edge running from `origin` by (`down`, `right`) are all trees.
 #[must_use]
-fn is_square_at(
-    matrix: &Matrix<char>,
-    origin: Coordinate,
-    row_offset: usize,
-    column_offset: usize,
-) -> bool {
-    let (Ok(row_offset), Ok(column_offset)) =
-        (isize::try_from(row_offset), isize::try_from(column_offset))
-    else {
-        return false;
-    };
-    let (Some(neg_row_offset), Some(sum_offset), Some(diff_offset)) = (
-        row_offset.checked_neg(),
-        row_offset.checked_add(column_offset),
-        column_offset.checked_sub(row_offset),
-    ) else {
+fn is_square_at(matrix: &Matrix<char>, origin: Coordinate, down: usize, right: usize) -> bool {
+    let Some(left_column) = origin.column.checked_sub(down) else {
         return false;
     };
 
     [
-        (row_offset, column_offset),
-        (column_offset, neg_row_offset),
-        (sum_offset, diff_offset),
+        Coordinate::new(
+            origin.row.saturating_add(down),
+            origin.column.saturating_add(right),
+        ),
+        Coordinate::new(origin.row.saturating_add(right), left_column),
+        Coordinate::new(
+            origin.row.saturating_add(down).saturating_add(right),
+            left_column.saturating_add(right),
+        ),
     ]
     .into_iter()
-    .all(|(row_delta, column_delta)| {
-        let (Some(row), Some(column)) = (
-            origin.row.checked_add_signed(row_delta),
-            origin.column.checked_add_signed(column_delta),
-        ) else {
-            return false;
-        };
-        matrix.get(Coordinate::new(row, column)) == Some(&TREE)
-    })
+    .all(|corner| matrix.get(corner) == Some(&TREE))
 }
 
+/// Counts axis-aligned squares.
 #[must_use]
 pub(crate) fn part_one(input: &Input) -> usize {
-    let last_row = input.matrix.rows().saturating_sub(1);
-    let last_column = input.matrix.columns().saturating_sub(1);
-
     input
         .matrix
-        .cells()
-        .filter(|&(coordinate, &cell)| {
-            coordinate.row < last_row && coordinate.column < last_column && cell == TREE
-        })
-        .map(|(coordinate, _)| {
-            let max_offset = last_row
-                .saturating_sub(coordinate.row)
-                .min(last_column.saturating_sub(coordinate.column));
-            (1..=max_offset)
-                .filter(|&offset| is_square_at(&input.matrix, coordinate, 0, offset))
+        .find_all(&TREE)
+        .map(|origin| {
+            (1..input.matrix.columns())
+                .filter(|&side| is_square_at(&input.matrix, origin, 0, side))
                 .count()
         })
         .sum()
 }
 
+/// Counts squares at any angle.
 #[must_use]
 pub(crate) fn part_two(input: &Input) -> usize {
     let trees: Vec<Coordinate> = input.matrix.find_all(&TREE).collect();
 
     trees
         .iter()
-        .enumerate()
-        .map(|(index, &origin)| {
+        .map(|&origin| {
             trees
-                .get(index.saturating_add(1)..)
-                .unwrap_or(&[])
                 .iter()
                 .filter(|&&neighbor| {
-                    neighbor.column > origin.column
-                        && is_square_at(
-                            &input.matrix,
-                            origin,
-                            neighbor.row.saturating_sub(origin.row),
-                            neighbor.column.saturating_sub(origin.column),
-                        )
+                    let (Some(down), Some(right)) = (
+                        neighbor.row.checked_sub(origin.row),
+                        neighbor.column.checked_sub(origin.column),
+                    ) else {
+                        return false;
+                    };
+                    right > 0 && is_square_at(&input.matrix, origin, down, right)
                 })
                 .count()
         })
